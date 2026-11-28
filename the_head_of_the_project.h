@@ -32,6 +32,13 @@ typedef struct {
     char description[100];
 } Zone;
 
+typedef struct noeudsZone {
+    Zone ElementZone;
+    struct noeudsZone *suivantZ;
+}noeudsZone;
+
+typedef struct noeudsZone *listeZone;
+
 // Structure 2 : Conteneur de déchets
 typedef struct {
     int id_cont;
@@ -43,6 +50,13 @@ typedef struct {
     bool etat;
 } Conteneur;
 
+typedef struct noeudsCont {
+    Conteneur ElementCont;
+    struct noeudsCont *suivantZ;
+} noeudsCont;
+
+typedef struct noeudsCont *listeCont;
+
 // Structure 3 : Camion de collecte
 typedef struct {
     int id_cam;
@@ -52,6 +66,16 @@ typedef struct {
     int id_zone;
     bool etat_dispo;
 } Camion;
+
+typedef struct noeudsCam {
+    Camion ElementCam;
+    struct noeudsCam *suivantCa;
+}noeudsCam;
+
+typedef struct noeudsCam *listecam;
+
+
+
 
 typedef struct {
     char ch_date[100];
@@ -64,6 +88,13 @@ typedef struct {
     ch_d date_hr_collecte;
     float volume_collecte;
 } Historique;
+
+typedef struct noeudsHist {
+    Camion ElementHis;
+    struct noeudsHist *suivantH;
+}noeudsHist;
+
+typedef struct noeudsHist *listeh;
 
 // ==========================================
 // 2. PROTOTYPES DES FONCTIONS

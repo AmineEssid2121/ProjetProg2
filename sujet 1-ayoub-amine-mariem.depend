@@ -1,0 +1,66 @@
+# depslib dependency file v1.0
+1794741659 source:c:\users\user\desktop\projet_programmation\main.c
+	<stdio.h>
+	<stdlib.h>
+	"the_head_of_the_project.h"
+
+1795174352 c:\users\user\desktop\projet_programmation\the_head_of_the_project.h
+	<stdio.h>
+	<stdlib.h>
+	<string.h>
+	<stdbool.h>
+
+1794067677 source:c:\users\user\desktop\projet_programmation\functions.c
+	"the_head_of_the_project.h"
+
+1795086218 source:c:\users\user\desktop\projet_programmation\the_functions_of_the_project.c
+	"the_head_of_the_project.h"
+
+1795179121 source:c:\users\user\desktop\projet prog\main.c
+	<stdio.h>
+	<stdlib.h>
+	"the_head_of_the_project.h"
+
+1795206765 c:\users\user\desktop\projet prog\the_head_of_the_project.h
+	<stdio.h>
+	<stdlib.h>
+	<string.h>
+	<stdbool.h>
+
+1795206765 source:c:\users\user\desktop\projet prog\the_functions_of_the_project.c
+	"the_head_of_the_project.h"
+	<string.h>
+	<time.h>
+
+1795179121 source:c:\users\user\desktop\projet_prog\main.c
+	<stdio.h>
+	<stdlib.h>
+	"the_head_of_the_project.h"
+
+1795206765 c:\users\user\desktop\projet_prog\the_head_of_the_project.h
+	<stdio.h>
+	<stdlib.h>
+	<string.h>
+	<stdbool.h>
+
+1795212516 source:c:\users\user\desktop\projet_prog\the_functions_of_the_project.c
+	"the_head_of_the_project.h"
+	<string.h>
+	<time.h>
+
+1795179121 source:c:\users\user\desktop\amine.essid_ayoub.daoud_mariem_sidaoui_projetprogrammation\main.c
+	<stdio.h>
+	<stdlib.h>
+	"the_head_of_the_project.h"
+
+1795337523 c:\users\user\desktop\amine.essid_ayoub.daoud_mariem_sidaoui_projetprogrammation\the_head_of_the_project.h
+	<stdio.h>
+	<stdlib.h>
+	<string.h>
+	<stdbool.h>
+
+1795806789 source:c:\users\user\desktop\amine.essid_ayoub.daoud_mariem_sidaoui_projetprogrammation\the_functions_of_the_project.c
+	"the_head_of_the_project.h"
+	<string.h>
+	<time.h>
+

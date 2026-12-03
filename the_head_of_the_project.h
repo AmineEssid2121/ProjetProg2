@@ -74,9 +74,7 @@ typedef struct noeudsCam {
 
 typedef struct noeudsCam *listecam;
 
-
-
-
+// Structure de Historique
 typedef struct {
     char ch_date[100];
 } ch_d;

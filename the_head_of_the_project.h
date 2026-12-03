@@ -35,6 +35,7 @@ typedef struct {
 typedef struct noeudsZone {
     Zone ElementZone;
     struct noeudsZone *suivantZ;
+    struct noeudsZone *precedentZ;
 }noeudsZone;
 
 typedef struct noeudsZone *listeZone;
@@ -53,6 +54,7 @@ typedef struct {
 typedef struct noeudsCont {
     Conteneur ElementCont;
     struct noeudsCont *suivantZ;
+    struct noeudsCont *precedentZ;
 } noeudsCont;
 
 typedef struct noeudsCont *listeCont;
@@ -70,6 +72,7 @@ typedef struct {
 typedef struct noeudsCam {
     Camion ElementCam;
     struct noeudsCam *suivantCa;
+    struct noeudsCam *precedentCa;
 }noeudsCam;
 
 typedef struct noeudsCam *listecam;
@@ -90,6 +93,7 @@ typedef struct {
 typedef struct noeudsHist {
     Camion ElementHis;
     struct noeudsHist *suivantH;
+    struct noeudsHist *precedentH;
 }noeudsHist;
 
 typedef struct noeudsHist *listeh;

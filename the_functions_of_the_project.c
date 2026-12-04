@@ -111,7 +111,7 @@ void menuGestionZonesConteneurs(listeZone *LZ, int *nb_zones, listeCont *LC, int
         printf("\n" COLOR_CYAN "--- GESTION DES ZONES ET CONTENEURS ---" COLOR_RESET "\n");
         printf("1. Ajouter une zone\n");
         printf("2. Afficher la liste des zones\n");
-        printf("3. Ajouter un conteneur\n");
+        printf("3. AjouterAjouter un conteneur\n");
         printf("4. Modifier les informations d'un conteneur\n");
         printf("5. Afficher tous les conteneurs (avec alertes)\n");
         printf("6. Afficher les conteneurs filtres par zone\n");
@@ -181,8 +181,15 @@ void ajouterZoneTab(listeZone *LZ, Zone nouvelle_zone, int *n) {
 
 void ajouterZone(listeZone *LZ, int *n) {
     Zone nouvelle_zone;
+    int c;
+
     printf("Choisir l'id de la zone : ");
-    scanf("%d", &nouvelle_zone.id_zone);
+
+    if (scanf("%d", &nouvelle_zone.id_zone) != 1 || getchar() != '\n') {
+        printf(COLOR_RED "Erreur : L'ID doit etre un entier !\n" COLOR_RESET);
+        while ((c = getchar()) != '\n' && c != EOF);
+        return;
+    }
 
     for (noeudsZone *p = LZ->debut; p != NULL; p = p->suivantZ) {
         if (p->ElementZone.id_zone == nouvelle_zone.id_zone) {
@@ -243,9 +250,16 @@ void ajouterConteneur(listeCont *LC, int *nb_c, listeZone LZ, int nb_z) {
     }
 
     Conteneur nouveau_cont;
+    int c;
+
     printf("\n--- AJOUT D'UN CONTENEUR ---\n");
     printf("ID du conteneur : ");
-    scanf("%d", &nouveau_cont.id_cont);
+
+    if (scanf("%d", &nouveau_cont.id_cont) != 1 || getchar() != '\n') {
+        printf(COLOR_RED "Erreur : L'ID doit etre un entier !\n" COLOR_RESET);
+        while ((c = getchar()) != '\n' && c != EOF);
+        return;
+    }
 
     for (noeudsCont *p = LC->debut; p != NULL; p = p->suivantZ) {
         if (p->ElementCont.id_cont == nouveau_cont.id_cont) {
@@ -256,7 +270,12 @@ void ajouterConteneur(listeCont *LC, int *nb_c, listeZone LZ, int nb_z) {
 
     afficherZones(LZ, nb_z);
     printf("ID de la zone d'affectation : ");
-    scanf("%d", &nouveau_cont.id_zone);
+
+    if (scanf("%d", &nouveau_cont.id_zone) != 1 || getchar() != '\n') {
+        printf(COLOR_RED "Erreur : L'ID doit etre un entier !\n" COLOR_RESET);
+        while ((c = getchar()) != '\n' && c != EOF);
+        return;
+    }
 
     bool zone_existe = false;
     for (noeudsZone *z = LZ.debut; z != NULL; z = z->suivantZ) {
@@ -302,7 +321,6 @@ void ajouterConteneur(listeCont *LC, int *nb_c, listeZone LZ, int nb_z) {
 
     ajouterConteneurTab(LC, nouveau_cont, nb_c);
 }
-
 void modifierConteneur(listeCont LC, int nb_c) {
     if (nb_c == 0) {
         printf(COLOR_RED "\nAucun conteneur enregistre a modifier.\n" COLOR_RESET);
@@ -619,9 +637,9 @@ int AjouterCamion(listecam *l, listeZone iz) {
      }
     // ajouter le camion a la fin
     else
-    {  nouv->precedentCa=l->fin;// ton camion precedent est la dernier camion actuel
-        l->fin->suivantCa=nouv; // ton camion suivant est maintenant le camion 3
-        l->fin=nouv;// le camion 3 devenu le dernier camion
+    {  nouv->precedentCa=l->fin;
+        l->fin->suivantCa=nouv;
+        l->fin=nouv;
     }
         printf(COLOR_GREEN "\nCamion ajoute avec succes !\n" COLOR_RESET);
     return 0;

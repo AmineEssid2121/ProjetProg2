@@ -4,7 +4,6 @@
 
 int main(){
     // Lancement de la boucle d'interface
-    printf("yo");
     gererMenuPrincipal();
     return 0;
 }

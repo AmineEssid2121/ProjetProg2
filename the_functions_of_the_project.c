@@ -328,7 +328,8 @@ void modifierConteneur(listeCont LC, int nb_c) {
     }
 
     int id;
-    printf("\nEntrez l'ID du conteneur a modifier : ");
+    afficherConteneurs(LC, nb_c);
+    printf(COLOR_CYAN "\nEntrez l'ID du conteneur a modifier : " COLOR_RESET);
     scanf("%d", &id);
 
     for (noeudsCont *p = LC.debut; p != NULL; p = p->suivantZ) {
@@ -805,7 +806,7 @@ int verfierZone(int id, listeZone iz )
 // ==========================================
 // CHOIX 3 : OPERATIONS DE COLLECTE ET VIDAGE
 // ==========================================
-Ff
+
 void menuOperations_De_Collecte_Et_Vidage(listeCont*listcon, listecam*listcam, listeh*listhis, int *id_coll) {
     int choix3 = -1;
 

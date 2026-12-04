@@ -111,7 +111,7 @@ void menuGestionZonesConteneurs(listeZone *LZ, int *nb_zones, listeCont *LC, int
         printf("\n" COLOR_CYAN "--- GESTION DES ZONES ET CONTENEURS ---" COLOR_RESET "\n");
         printf("1. Ajouter une zone\n");
         printf("2. Afficher la liste des zones\n");
-        printf("3. AjouterAjouter un conteneur\n");
+        printf("3. Ajouter un conteneur\n");
         printf("4. Modifier les informations d'un conteneur\n");
         printf("5. Afficher tous les conteneurs (avec alertes)\n");
         printf("6. Afficher les conteneurs filtres par zone\n");
@@ -805,7 +805,7 @@ int verfierZone(int id, listeZone iz )
 // ==========================================
 // CHOIX 3 : OPERATIONS DE COLLECTE ET VIDAGE
 // ==========================================
-
+Ff
 void menuOperations_De_Collecte_Et_Vidage(listeCont*listcon, listecam*listcam, listeh*listhis, int *id_coll) {
     int choix3 = -1;
 

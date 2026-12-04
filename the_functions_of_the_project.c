@@ -18,17 +18,11 @@ void afficherMenuPrincipal(void) {
 }
 
 void gererMenuPrincipal(void) {
-    Zone Tab_Zone[MAX_ITEMS];
+    listeZone LZ = NULL;
     int nb_zones = 0;
 
-    Conteneur Tab_Cont[MAX_ITEMS];
+    listeCont LC = NULL;
     int nb_cont = 0;
-
-    Camion Tab_Cam[MAX_CAMIONS];
-    int nb_cam = 0;
-
-    Historique tab_histo[MAX_HISTO];
-    int id_coll = 0;
 
     int choix = -1;
 
@@ -43,13 +37,13 @@ void gererMenuPrincipal(void) {
 
         switch (choix) {
             case 1:
-                menuGestionZonesConteneurs(Tab_Zone, &nb_zones, Tab_Cont, &nb_cont);
+                menuGestionZonesConteneurs(&LZ, &nb_zones, &LC, &nb_cont);
                 break;
             case 2:
-                menuGestionCamions(Tab_Cam, &nb_cam, Tab_Zone, nb_zones);
+                printf(COLOR_YELLOW "Choix 2 en cours de conversion.\n" COLOR_RESET);
                 break;
             case 3:
-                menuOperations_De_Collecte_Et_Vidage(Tab_Cont, nb_cont, Tab_Cam, nb_cam, tab_histo, &id_coll);
+                printf(COLOR_YELLOW "Choix 3 en cours de conversion.\n" COLOR_RESET);
                 break;
             case 4:
                 menuStatistiquesAlertes();
@@ -61,13 +55,24 @@ void gererMenuPrincipal(void) {
                 printf(COLOR_RED "\nChoix invalide ! Veuillez choisir une option entre 0 et 4.\n" COLOR_RESET);
         }
     }
+    // Liberation des listes avant de quitter
+    while (LZ != NULL) {
+        noeudsZone *p = LZ;
+        LZ = LZ->suivantZ;
+        free(p);
+    }
+    while (LC != NULL) {
+        noeudsCont *p = LC;
+        LC = LC->suivantZ;
+        free(p);
+    }
 }
 
 // ==========================================
 // CHOIX 1 : GESTION DES ZONES ET CONTENEURS
 // ==========================================
 
-void menuGestionZonesConteneurs(Zone Tab_Zone[], int *nb_zones, Conteneur Tab_Cont[], int *nb_cont) {
+void menuGestionZonesConteneurs(listeZone *LZ, int *nb_zones, listeCont *LC, int *nb_cont) {
     int choix = -1;
 
     while (choix != 0) {
@@ -92,28 +97,28 @@ void menuGestionZonesConteneurs(Zone Tab_Zone[], int *nb_zones, Conteneur Tab_Co
 
         switch (choix) {
             case 1:
-                ajouterZone(Tab_Zone, nb_zones);
+                ajouterZone(LZ, nb_zones);
                 break;
             case 2:
-                afficherZones(Tab_Zone, *nb_zones);
+                afficherZones(*LZ, *nb_zones);
                 break;
             case 3:
-                ajouterConteneur(Tab_Cont, nb_cont, Tab_Zone, *nb_zones);
+                ajouterConteneur(LC, nb_cont, *LZ, *nb_zones);
                 break;
             case 4:
-                modifierConteneur(Tab_Cont, *nb_cont);
+                modifierConteneur(*LC, *nb_cont);
                 break;
             case 5:
-                supprimerConteneur(Tab_Cont, nb_cont);
+                supprimerConteneur(LC, nb_cont);
                 break;
             case 6:
-                afficherConteneurs(Tab_Cont, *nb_cont);
+                afficherConteneurs(*LC, *nb_cont);
                 break;
             case 7:
-                afficherConteneursParZone(Tab_Cont, *nb_cont, Tab_Zone, *nb_zones);
+                afficherConteneursParZone(*LC, *nb_cont, *LZ, *nb_zones);
                 break;
             case 8:
-                changerEtatConteneur(Tab_Cont, *nb_cont);
+                changerEtatConteneur(*LC, *nb_cont);
                 break;
             case 0:
                 printf("Retour au menu principal...\n");
@@ -124,62 +129,88 @@ void menuGestionZonesConteneurs(Zone Tab_Zone[], int *nb_zones, Conteneur Tab_Co
     }
 }
 
-void ajouterZoneTab(Zone TabZone[], Zone nouvelle_zone, int *n) {
-    if (*n >= MAX_ITEMS) {
-        printf(COLOR_RED "Tableau des Zones est plein\n" COLOR_RESET);
+void ajouterZoneTab(listeZone *LZ, Zone nouvelle_zone, int *n) {
+    noeudsZone *p = malloc(sizeof(noeudsZone));
+    if (p == NULL) {
+        printf(COLOR_RED "Erreur d'allocation de memoire !\n" COLOR_RESET);
         return;
     }
-    TabZone[*n] = nouvelle_zone;
+    p->ElementZone = nouvelle_zone;
+    p->suivantZ = NULL;
+    p->precedentZ = NULL;
+    // Insertion en fin de liste avec double chainage
+    if (*LZ == NULL) {
+        *LZ = p;
+    } else {
+        noeudsZone *dernier = *LZ;
+        while (dernier->suivantZ != NULL)
+            dernier = dernier->suivantZ;
+        dernier->suivantZ = p;
+        p->precedentZ = dernier;
+    }
     (*n)++;
     printf(COLOR_GREEN "Zone ajoutee avec succes !\n" COLOR_RESET);
 }
 
-void ajouterZone(Zone Tab_Zone[], int *n) {
+void ajouterZone(listeZone *LZ, int *n) {
     Zone nouvelle_zone;
     printf("Choisir l'id de la zone : ");
     scanf("%d", &nouvelle_zone.id_zone);
 
-    for (int i = 0; i < *n; i++) {
-        if (Tab_Zone[i].id_zone == nouvelle_zone.id_zone) {
+    for (noeudsZone *p = *LZ; p != NULL; p = p->suivantZ) {
+        if (p->ElementZone.id_zone == nouvelle_zone.id_zone) {
             printf(COLOR_RED "Erreur : Une zone avec cet ID existe deja !\n" COLOR_RESET);
             return;
         }
     }
 
     printf("Choisir le nom de la zone : ");
-    scanf(" %[^\n]", nouvelle_zone.nom_zone);
+    scanf(" %49[^\n]", nouvelle_zone.nom_zone);
     printf("Choisir la description de la zone : ");
-    scanf(" %[^\n]", nouvelle_zone.description);
+    scanf(" %99[^\n]", nouvelle_zone.description);
 
-    ajouterZoneTab(Tab_Zone, nouvelle_zone, n);
+    ajouterZoneTab(LZ, nouvelle_zone, n);
 }
-void afficherZones(Zone Tab_Zone[], int nbrZ) {
+void afficherZones(listeZone LZ, int nbrZ) {
     if (nbrZ == 0) {
         printf(COLOR_RED "\nAucune zone enregistree pour le moment.\n" COLOR_RESET);
         return;
     }
 
     printf("\n" COLOR_CYAN "--- LISTE DES ZONES (%d) ---" COLOR_RESET "\n", nbrZ);
-    for (int i = 0; i < nbrZ; i++) {
+    for (noeudsZone *p = LZ; p != NULL; p = p->suivantZ) {
         printf("ID: %d | Nom: %s | Description: %s\n",
-               Tab_Zone[i].id_zone,
-               Tab_Zone[i].nom_zone,
-               Tab_Zone[i].description);
+               p->ElementZone.id_zone,
+               p->ElementZone.nom_zone,
+               p->ElementZone.description);
     }
     printf("-----------------------------\n");
 }
 
-void ajouterConteneurTab(Conteneur Tab_Cont[], Conteneur nouveau_cont, int *nb_c) {
-    if (*nb_c >= MAX_ITEMS) {
-        printf(COLOR_RED "Erreur : Le tableau des conteneurs est plein !\n" COLOR_RESET);
+void ajouterConteneurTab(listeCont *LC, Conteneur nouveau_cont, int *nb_c) {
+    noeudsCont *p = malloc(sizeof(noeudsCont));
+    if (p == NULL) {
+        printf(COLOR_RED "Erreur d'allocation de memoire !\n" COLOR_RESET);
         return;
     }
-    Tab_Cont[*nb_c] = nouveau_cont;
+    p->ElementCont = nouveau_cont;
+    p->suivantZ = NULL;
+    p->precedentZ = NULL;
+    // Insertion en fin de liste avec double chainage
+    if (*LC == NULL) {
+        *LC = p;
+    } else {
+        noeudsCont *dernier = *LC;
+        while (dernier->suivantZ != NULL)
+            dernier = dernier->suivantZ;
+        dernier->suivantZ = p;
+        p->precedentZ = dernier;
+    }
     (*nb_c)++;
     printf(COLOR_GREEN "Conteneur ajoute avec succes !\n" COLOR_RESET);
 }
 
-void ajouterConteneur(Conteneur Tab_Cont[], int *nb_c, Zone Tab_Zone[], int nb_z) {
+void ajouterConteneur(listeCont *LC, int *nb_c, listeZone LZ, int nb_z) {
     if (nb_z == 0) {
         printf(COLOR_RED "\nImpossible : Vous devez d'abord ajouter au moins une zone !\n" COLOR_RESET);
         return;
@@ -190,20 +221,20 @@ void ajouterConteneur(Conteneur Tab_Cont[], int *nb_c, Zone Tab_Zone[], int nb_z
     printf("ID du conteneur : ");
     scanf("%d", &nouveau_cont.id_cont);
 
-    for (int i = 0; i < *nb_c; i++) {
-        if (Tab_Cont[i].id_cont == nouveau_cont.id_cont) {
+    for (noeudsCont *p = *LC; p != NULL; p = p->suivantZ) {
+        if (p->ElementCont.id_cont == nouveau_cont.id_cont) {
             printf(COLOR_RED "Erreur : Un conteneur avec cet ID existe deja !\n" COLOR_RESET);
             return;
         }
     }
 
-    afficherZones(Tab_Zone, nb_z);
+    afficherZones(LZ, nb_z);
     printf("ID de la zone d'affectation : ");
     scanf("%d", &nouveau_cont.id_zone);
 
     bool zone_existe = false;
-    for (int i = 0; i < nb_z; i++) {
-        if (Tab_Zone[i].id_zone == nouveau_cont.id_zone) {
+    for (noeudsZone *z = LZ; z != NULL; z = z->suivantZ) {
+        if (z->ElementZone.id_zone == nouveau_cont.id_zone) {
             zone_existe = true;
             break;
         }
@@ -215,7 +246,7 @@ void ajouterConteneur(Conteneur Tab_Cont[], int *nb_c, Zone Tab_Zone[], int nb_z
     }
 
     printf("Emplacement precis (ex: Avenue Habib Bourguiba) : ");
-    scanf(" %[^\n]", nouveau_cont.emplacement);
+    scanf(" %99[^\n]", nouveau_cont.emplacement);
 
     do {
         printf("Capacite maximale (en Litres) : ");
@@ -243,10 +274,10 @@ void ajouterConteneur(Conteneur Tab_Cont[], int *nb_c, Zone Tab_Zone[], int nb_z
 
     nouveau_cont.etat = true;
 
-    ajouterConteneurTab(Tab_Cont, nouveau_cont, nb_c);
+    ajouterConteneurTab(LC, nouveau_cont, nb_c);
 }
 
-void modifierConteneur(Conteneur Tab_Cont[], int nb_c) {
+void modifierConteneur(listeCont LC, int nb_c) {
     if (nb_c == 0) {
         printf(COLOR_RED "\nAucun conteneur enregistre a modifier.\n" COLOR_RESET);
         return;
@@ -256,36 +287,36 @@ void modifierConteneur(Conteneur Tab_Cont[], int nb_c) {
     printf("\nEntrez l'ID du conteneur a modifier : ");
     scanf("%d", &id);
 
-    for (int i = 0; i < nb_c; i++) {
-        if (Tab_Cont[i].id_cont == id) {
+    for (noeudsCont *p = LC; p != NULL; p = p->suivantZ) {
+        if (p->ElementCont.id_cont == id) {
             printf("\n--- MODIFICATION DU CONTENEUR ID %d ---\n", id);
 
-            printf("Nouvel emplacement (actuel : %s) : ", Tab_Cont[i].emplacement);
-            scanf(" %[^\n]", Tab_Cont[i].emplacement);
+            printf("Nouvel emplacement (actuel : %s) : ", p->ElementCont.emplacement);
+            scanf(" %99[^\n]", p->ElementCont.emplacement);
 
             do {
-                printf("Nouvelle capacite maximale en L (actuelle : %.1f) : ", Tab_Cont[i].max_occup_cont);
-                scanf("%f", &Tab_Cont[i].max_occup_cont);
-                if (Tab_Cont[i].max_occup_cont <= 0) {
+                printf("Nouvelle capacite maximale en L (actuelle : %.1f) : ", p->ElementCont.max_occup_cont);
+                scanf("%f", &p->ElementCont.max_occup_cont);
+                if (p->ElementCont.max_occup_cont <= 0) {
                     printf(COLOR_RED "Erreur : La capacite maximale doit etre superieure a 0 !\n" COLOR_RESET);
                 }
-            } while (Tab_Cont[i].max_occup_cont <= 0);
+            } while (p->ElementCont.max_occup_cont <= 0);
 
             do {
-                printf("Nouveau seuil d'alerte en L (actuel : %.1f) : ", Tab_Cont[i].val_notif_cont);
-                scanf("%f", &Tab_Cont[i].val_notif_cont);
-                if (Tab_Cont[i].val_notif_cont < 0 || Tab_Cont[i].val_notif_cont > Tab_Cont[i].max_occup_cont) {
-                    printf(COLOR_RED "Erreur : Le seuil doit etre compris entre 0 et %.1f L !\n" COLOR_RESET, Tab_Cont[i].max_occup_cont);
+                printf("Nouveau seuil d'alerte en L (actuel : %.1f) : ", p->ElementCont.val_notif_cont);
+                scanf("%f", &p->ElementCont.val_notif_cont);
+                if (p->ElementCont.val_notif_cont < 0 || p->ElementCont.val_notif_cont > p->ElementCont.max_occup_cont) {
+                    printf(COLOR_RED "Erreur : Le seuil doit etre compris entre 0 et %.1f L !\n" COLOR_RESET, p->ElementCont.max_occup_cont);
                 }
-            } while (Tab_Cont[i].val_notif_cont < 0 || Tab_Cont[i].val_notif_cont > Tab_Cont[i].max_occup_cont);
+            } while (p->ElementCont.val_notif_cont < 0 || p->ElementCont.val_notif_cont > p->ElementCont.max_occup_cont);
 
             do {
-                printf("Nouveau niveau d'occupation actuel en L (actuel : %.1f) : ", Tab_Cont[i].val_occup_cont);
-                scanf("%f", &Tab_Cont[i].val_occup_cont);
-                if (Tab_Cont[i].val_occup_cont < 0 || Tab_Cont[i].val_occup_cont > Tab_Cont[i].max_occup_cont) {
-                    printf(COLOR_RED "Erreur : L'occupation doit etre comprise entre 0 et %.1f L !\n" COLOR_RESET, Tab_Cont[i].max_occup_cont);
+                printf("Nouveau niveau d'occupation actuel en L (actuel : %.1f) : ", p->ElementCont.val_occup_cont);
+                scanf("%f", &p->ElementCont.val_occup_cont);
+                if (p->ElementCont.val_occup_cont < 0 || p->ElementCont.val_occup_cont > p->ElementCont.max_occup_cont) {
+                    printf(COLOR_RED "Erreur : L'occupation doit etre comprise entre 0 et %.1f L !\n" COLOR_RESET, p->ElementCont.max_occup_cont);
                 }
-            } while (Tab_Cont[i].val_occup_cont < 0 || Tab_Cont[i].val_occup_cont > Tab_Cont[i].max_occup_cont);
+            } while (p->ElementCont.val_occup_cont < 0 || p->ElementCont.val_occup_cont > p->ElementCont.max_occup_cont);
 
             printf(COLOR_GREEN "Conteneur ID %d modifie avec succes !\n" COLOR_RESET, id);
             return;
@@ -294,23 +325,30 @@ void modifierConteneur(Conteneur Tab_Cont[], int nb_c) {
     printf(COLOR_RED "Erreur : Aucun conteneur trouve avec l'ID %d.\n" COLOR_RESET, id);
 }
 
-void supprimerConteneur(Conteneur Tab_Cont[], int *nb_c) {
+void supprimerConteneur(listeCont *LC, int *nb_c) {
     if (*nb_c == 0) {
         printf(COLOR_RED "\nAucun conteneur enregistre a supprimer.\n" COLOR_RESET);
         return;
     }
 
-    afficherConteneurs(Tab_Cont, *nb_c);
+    afficherConteneurs(*LC, *nb_c);
 
     int id;
     printf("\nEntrez l'ID du conteneur a supprimer : ");
     scanf("%d", &id);
 
-    for (int i = 0; i < *nb_c; i++) {
-        if (Tab_Cont[i].id_cont == id) {
-            for (int j = i; j < (*nb_c) - 1; j++) {
-                Tab_Cont[j] = Tab_Cont[j + 1];
-            }
+    for (noeudsCont *p = *LC; p != NULL; p = p->suivantZ) {
+        if (p->ElementCont.id_cont == id) {
+            // Reconnexion des voisins avant la liberation du noeud
+            if (p->precedentZ != NULL)
+                p->precedentZ->suivantZ = p->suivantZ;
+            else
+                *LC = p->suivantZ;
+
+            if (p->suivantZ != NULL)
+                p->suivantZ->precedentZ = p->precedentZ;
+
+            free(p);
             (*nb_c)--;
             printf(COLOR_GREEN "Conteneur ID %d supprime avec succes !\n" COLOR_RESET, id);
             return;
@@ -318,26 +356,26 @@ void supprimerConteneur(Conteneur Tab_Cont[], int *nb_c) {
     }
     printf(COLOR_RED "Erreur : Aucun conteneur trouve avec l'ID %d.\n" COLOR_RESET, id);
 }
-void afficherConteneurs(Conteneur Tab_Cont[], int nb_c) {
+void afficherConteneurs(listeCont LC, int nb_c) {
     if (nb_c == 0) {
         printf(COLOR_RED "\nAucun conteneur enregistre.\n" COLOR_RESET);
         return;
     }
 
     printf("\n==================== LISTE DES CONTENEURS (%d) ====================\n", nb_c);
-    for (int i = 0; i < nb_c; i++) {
-        float taux = (Tab_Cont[i].val_occup_cont / Tab_Cont[i].max_occup_cont) * 100.0;
+    for (noeudsCont *p = LC; p != NULL; p = p->suivantZ) {
+        float taux = (p->ElementCont.val_occup_cont / p->ElementCont.max_occup_cont) * 100.0;
 
         printf("ID: %d | Zone: %d | Lieu: %s | Remplissage: %.1f/%.1f L (%.0f%%) | Etat: %s",
-               Tab_Cont[i].id_cont,
-               Tab_Cont[i].id_zone,
-               Tab_Cont[i].emplacement,
-               Tab_Cont[i].val_occup_cont,
-               Tab_Cont[i].max_occup_cont,
+               p->ElementCont.id_cont,
+               p->ElementCont.id_zone,
+               p->ElementCont.emplacement,
+               p->ElementCont.val_occup_cont,
+               p->ElementCont.max_occup_cont,
                taux,
-               Tab_Cont[i].etat ? "Actif" : "En panne");
+               p->ElementCont.etat ? "Actif" : "En panne");
 
-        if (Tab_Cont[i].val_occup_cont >= Tab_Cont[i].val_notif_cont) {
+        if (p->ElementCont.val_occup_cont >= p->ElementCont.val_notif_cont) {
             printf(COLOR_RED "  [ALERTE : VIDAGE REQUIS !]\n" COLOR_RESET);
         } else {
             printf(COLOR_GREEN "  [OK]\n" COLOR_RESET);
@@ -346,29 +384,29 @@ void afficherConteneurs(Conteneur Tab_Cont[], int nb_c) {
     printf("===================================================================\n");
 }
 
-void afficherConteneursParZone(Conteneur Tab_Cont[], int nb_c, Zone Tab_Zone[], int nb_z) {
+void afficherConteneursParZone(listeCont LC, int nb_c, listeZone LZ, int nb_z) {
     if (nb_c == 0 || nb_z == 0) {
         printf(COLOR_RED "\nDonnees insuffisantes pour filtrer (verifiez vos zones et conteneurs).\n" COLOR_RESET);
         return;
     }
 
-    afficherZones(Tab_Zone, nb_z);
+    afficherZones(LZ, nb_z);
     int id_z;
     printf("\nEntrez l'ID de la zone a filtrer : ");
     scanf("%d", &id_z);
 
     int trouve = 0;
     printf("\n--- CONTENEURS DE LA ZONE %d ---\n", id_z);
-    for (int i = 0; i < nb_c; i++) {
-        if (Tab_Cont[i].id_zone == id_z) {
+    for (noeudsCont *p = LC; p != NULL; p = p->suivantZ) {
+        if (p->ElementCont.id_zone == id_z) {
             printf("ID: %d | Lieu: %s | Occupation: %.1f/%.1f L | Etat: %s",
-                   Tab_Cont[i].id_cont,
-                   Tab_Cont[i].emplacement,
-                   Tab_Cont[i].val_occup_cont,
-                   Tab_Cont[i].max_occup_cont,
-                   Tab_Cont[i].etat ? "Actif" : "En panne");
+                   p->ElementCont.id_cont,
+                   p->ElementCont.emplacement,
+                   p->ElementCont.val_occup_cont,
+                   p->ElementCont.max_occup_cont,
+                   p->ElementCont.etat ? "Actif" : "En panne");
 
-            if (Tab_Cont[i].val_occup_cont >= Tab_Cont[i].val_notif_cont) {
+            if (p->ElementCont.val_occup_cont >= p->ElementCont.val_notif_cont) {
                 printf(COLOR_RED " [ALERTE SATURATION]\n" COLOR_RESET);
             } else {
                 printf(COLOR_GREEN " [OK]\n" COLOR_RESET);
@@ -382,7 +420,7 @@ void afficherConteneursParZone(Conteneur Tab_Cont[], int nb_c, Zone Tab_Zone[], 
     }
 }
 
-void changerEtatConteneur(Conteneur Tab_Cont[], int nb_c) {
+void changerEtatConteneur(listeCont LC, int nb_c) {
     if (nb_c == 0) {
         printf(COLOR_RED "\nAucun conteneur disponible.\n" COLOR_RESET);
         return;
@@ -392,17 +430,19 @@ void changerEtatConteneur(Conteneur Tab_Cont[], int nb_c) {
     printf("\nEntrez l'ID du conteneur a basculer (Actif <-> En panne) : ");
     scanf("%d", &id);
 
-    for (int i = 0; i < nb_c; i++) {
-        if (Tab_Cont[i].id_cont == id) {
-            Tab_Cont[i].etat = !Tab_Cont[i].etat;
+    for (noeudsCont *p = LC; p != NULL; p = p->suivantZ) {
+        if (p->ElementCont.id_cont == id) {
+            p->ElementCont.etat = !p->ElementCont.etat;
             printf(COLOR_GREEN "Nouvel etat du conteneur %d : %s\n" COLOR_RESET,
-                   id, Tab_Cont[i].etat ? "Actif" : "En panne");
+                   id, p->ElementCont.etat ? "Actif" : "En panne");
             return;
         }
     }
     printf(COLOR_RED "Conteneur ID %d introuvable.\n" COLOR_RESET, id);
 }
 
+// Choix 2 et 3 conserves en attendant leur conversion par les coequipiers.
+#if 0
 // ==========================================
 // CHOIX 2 : GESTION DES CAMIONS DE COLLECTE
 // ==========================================
@@ -996,6 +1036,8 @@ void affichage_historique(Historique tab_histo[], int *n) {
         }
     }
 }
+
+#endif
 
 // ==========================================
 //            CHOIX 4

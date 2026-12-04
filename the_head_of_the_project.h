@@ -1,6 +1,5 @@
 #ifndef THE_HEAD_OF_THE_PROJECT_H
 #define THE_HEAD_OF_THE_PROJECT_H
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -22,7 +21,7 @@
 #define MAX_HISTO 100
 
 // ==========================================
-// 1. DÉFINITION DES STRUCTURES DU PROJET
+// 1. DÃ‰FINITION DES STRUCTURES DU PROJET
 // ==========================================
 
 // Structure 1 : Zone de collecte
@@ -31,16 +30,14 @@ typedef struct {
     char nom_zone[50];
     char description[100];
 } Zone;
-
 typedef struct noeudsZone {
     Zone ElementZone;
     struct noeudsZone *suivantZ;
     struct noeudsZone *precedentZ;
-}noeudsZone;
-
+} noeudsZone;
 typedef struct noeudsZone *listeZone;
 
-// Structure 2 : Conteneur de déchets
+// Structure 2 : Conteneur de dÃ©chets
 typedef struct {
     int id_cont;
     char emplacement[100];
@@ -50,13 +47,11 @@ typedef struct {
     int id_zone;
     bool etat;
 } Conteneur;
-
 typedef struct noeudsCont {
     Conteneur ElementCont;
     struct noeudsCont *suivantZ;
     struct noeudsCont *precedentZ;
 } noeudsCont;
-
 typedef struct noeudsCont *listeCont;
 
 // Structure 3 : Camion de collecte
@@ -68,20 +63,17 @@ typedef struct {
     int id_zone;
     bool etat_dispo;
 } Camion;
-
 typedef struct noeudsCam {
     Camion ElementCam;
     struct noeudsCam *suivantCa;
     struct noeudsCam *precedentCa;
-}noeudsCam;
-
+} noeudsCam;
 typedef struct noeudsCam *listecam;
 
 // Structure de Historique
 typedef struct {
     char ch_date[100];
 } ch_d;
-
 typedef struct {
     int id_collect;
     int id_cont;
@@ -89,13 +81,11 @@ typedef struct {
     ch_d date_hr_collecte;
     float volume_collecte;
 } Historique;
-
 typedef struct noeudsHist {
     Camion ElementHis;
     struct noeudsHist *suivantH;
     struct noeudsHist *precedentH;
-}noeudsHist;
-
+} noeudsHist;
 typedef struct noeudsHist *listeh;
 
 // ==========================================
@@ -108,18 +98,17 @@ void gererMenuPrincipal(void);
 void menuStatistiquesAlertes(void);
 
 // Choix 1 : Gestion des zones et conteneurs
-void menuGestionZonesConteneurs(Zone Tab_Zone[], int *nb_zones, Conteneur Tab_Cont[], int *nb_cont);
-void ajouterZoneTab(Zone TabZone[], Zone nouvelle_zone, int *n);
-void ajouterZone(Zone Tab_Zone[], int *n);
-void afficherZones(Zone Tab_Zone[], int nbrZ);
-
-void ajouterConteneurTab(Conteneur Tab_Cont[], Conteneur nouveau_cont, int *nb_c);
-void ajouterConteneur(Conteneur Tab_Cont[], int *nb_c, Zone Tab_Zone[], int nb_z);
-void modifierConteneur(Conteneur Tab_Cont[], int nb_c);
-void supprimerConteneur(Conteneur Tab_Cont[], int *nb_c);
-void afficherConteneurs(Conteneur Tab_Cont[], int nb_c);
-void afficherConteneursParZone(Conteneur Tab_Cont[], int nb_c, Zone Tab_Zone[], int nb_z);
-void changerEtatConteneur(Conteneur Tab_Cont[], int nb_c);
+void menuGestionZonesConteneurs(listeZone *LZ, int *nb_zones, listeCont *LC, int *nb_cont);
+void ajouterZoneTab(listeZone *LZ, Zone nouvelle_zone, int *n);
+void ajouterZone(listeZone *LZ, int *n);
+void afficherZones(listeZone LZ, int nbrZ);
+void ajouterConteneurTab(listeCont *LC, Conteneur nouveau_cont, int *nb_c);
+void ajouterConteneur(listeCont *LC, int *nb_c, listeZone LZ, int nb_z);
+void modifierConteneur(listeCont LC, int nb_c);
+void supprimerConteneur(listeCont *LC, int *nb_c);
+void afficherConteneurs(listeCont LC, int nb_c);
+void afficherConteneursParZone(listeCont LC, int nb_c, listeZone LZ, int nb_z);
+void changerEtatConteneur(listeCont LC, int nb_c);
 
 // Choix 2 : Gestion des camions de collecte
 void menuGestionCamions(Camion Tab_Cam[], int *nb_cam, Zone Tab_Zone[], int nb_zones);

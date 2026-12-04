@@ -35,7 +35,10 @@ typedef struct noeudsZone {
     struct noeudsZone *suivantZ;
     struct noeudsZone *precedentZ;
 } noeudsZone;
-typedef struct noeudsZone *listeZone;
+typedef struct {
+    noeudsZone*debut;
+    noeudsZone*fin;
+}listeZone;
 
 // Structure 2 : Conteneur de déchets
 typedef struct {
@@ -52,7 +55,10 @@ typedef struct noeudsCont {
     struct noeudsCont *suivantZ;
     struct noeudsCont *precedentZ;
 } noeudsCont;
-typedef struct noeudsCont *listeCont;
+typedef struct {
+    noeudsCont*debut;
+    noeudsCont*fin;
+}listeCont;
 
 // Structure 3 : Camion de collecte
 typedef struct {
@@ -68,7 +74,11 @@ typedef struct noeudsCam {
     struct noeudsCam *suivantCa;
     struct noeudsCam *precedentCa;
 } noeudsCam;
-typedef struct noeudsCam *listecam;
+typedef struct
+{ noeudsCam*debut;
+  noeudsCam*fin;
+
+} listecam;
 
 // Structure de Historique
 typedef struct {
@@ -82,11 +92,15 @@ typedef struct {
     float volume_collecte;
 } Historique;
 typedef struct noeudsHist {
-    Camion ElementHis;
+    Historique ElementHis;
     struct noeudsHist *suivantH;
     struct noeudsHist *precedentH;
-} noeudsHist;
-typedef struct noeudsHist *listeh;
+}noeudsHist;
+
+typedef struct {
+    noeudsHist*debut;
+    noeudsHist*fin;
+}listeh;
 
 // ==========================================
 // 2. PROTOTYPES DES FONCTIONS
@@ -95,6 +109,7 @@ typedef struct noeudsHist *listeh;
 // Menu Principal
 void afficherMenuPrincipal(void);
 void gererMenuPrincipal(void);
+void InitialiserListes(listeZone *LZ, listeCont *LC, listecam *LCa, listeh *LH);
 void menuStatistiquesAlertes(void);
 
 // Choix 1 : Gestion des zones et conteneurs
@@ -105,40 +120,38 @@ void afficherZones(listeZone LZ, int nbrZ);
 void ajouterConteneurTab(listeCont *LC, Conteneur nouveau_cont, int *nb_c);
 void ajouterConteneur(listeCont *LC, int *nb_c, listeZone LZ, int nb_z);
 void modifierConteneur(listeCont LC, int nb_c);
-void supprimerConteneur(listeCont *LC, int *nb_c);
 void afficherConteneurs(listeCont LC, int nb_c);
 void afficherConteneursParZone(listeCont LC, int nb_c, listeZone LZ, int nb_z);
 void changerEtatConteneur(listeCont LC, int nb_c);
 
 // Choix 2 : Gestion des camions de collecte
-void menuGestionCamions(Camion Tab_Cam[], int *nb_cam, Zone Tab_Zone[], int nb_zones);
-int SaisirIdCamion(Camion Tab[], int n);
+void menuGestionCamions(listecam *l,listeZone iz);
+int SaisirIdCamion(listecam l);
 float SaisirCapacite(void);
 float SaisirOccupation(float capacite);
-int SaisirIdzone(Zone Tab_Zone[], int nb_zones);
+int SaisirIdzone(listeZone iz);
 int SaisirDisponibilite(void);
-Camion saisirCamion(Camion Tab[], int n, Zone Tab_Zone[], int nb_zones);
-int AjouterCamion(Camion Tab[], int n, Zone Tab_Zone[], int nb_zones);
-void AffichierCamionettaux(Camion Tab[], int n);
-void ModifierCamion(Camion Tab[], int n, Zone Tab_Zone[], int nb_zones);
-int SupprimerCamion(Camion Tab[], int n);
-int verifierIdCamion(Camion Tab[], int n, int id);
-int rechercherCamion(Camion Tab[], int n, int id);
-int verfierZone(int id, Zone Tab_Zone[], int nb_zones);
+Camion saisirCamion(listecam l,listeZone iz);
+int AjouterCamion(listecam *l, listeZone iz);
+void ModifierCamion(listecam *l, listeZone iz);
+void AffichierCamionettaux(listecam l);
+int verifierIdCamion(listecam l , int id);
+noeudsCam* rechercherCamion(listecam l,int id);
+int verfierZone(int id,listeZone iz );
 
 // Choix 3 : Operations de collecte et vidage
-void menuOperations_De_Collecte_Et_Vidage(Conteneur les_conteneur[], int nombre_conteneur, Camion les_camion[], int nombre_camion, Historique tab_histo[], int *id_coll);
-void OperationVidage(Conteneur les_conteneur[], int nombre_conteneur, Camion les_camion[], int nombre_camion, Historique tab_histo[], int *id_coll);
-void les_conteneur_disponible(Conteneur les_conteneur[], int nombre_conteneur, int *k);
-void fonction_entree_id_conteneur(Conteneur les_conteneur[], int nombre_conteneur, int *id_c, int *ind_c);
-void les_camion_disponible(Camion les_camion[], int nombre_camion, float val_oc_con, int *dispo);
-void fonction_entree_id_camion(Camion les_camion[], int nombre_camion, int *id_cm, float val_oc_con, int *ind_cam);
-void confirmation_operation_vidage(Conteneur les_conteneur[], int id_c, int id_cm, int ind_c, char ch[]);
-void enregitrement_historrique_collecte(Historique tab_histo[], int id_c, int id_cm, int *id_coll, float val_oc_con);
-void operationdecharge(Camion les_camion[], int nombre_camion);
-void les_camion_peut_etre_vider(Camion les_camion[], int nombre_camion, int *k);
-void fonction_entree_id_camion_pour_decharge(Camion les_camion[], int nombre_camion, int *id_cm, int *ind_cam);
-void confirmation_operation_decharge(Camion les_camion[], int id_cm, char ch[], int ind_cam);
-void affichage_historique(Historique tab_histo[], int *id_coll);
+void menuOperations_De_Collecte_Et_Vidage(listeCont*listcon, listecam*listcam, listeh*listhis, int *id_coll);
+void OperationVidage(listeCont*listcon,listecam*listcam,listeh*listhis, int *id_coll);
+void les_conteneur_disponible(listeCont*listcon, int *k);
+void fonction_entree_id_conteneur(listeCont*listcon, int *id_c, Conteneur **ind_c);
+void les_camion_disponible(listecam*listcam, float val_oc_con, int *dispo);
+void fonction_entree_id_camion(listecam*listcam, int *id_cm, float val_oc_con, Camion **ind_cam);
+void confirmation_operation_vidage(int id_c, int id_cm,Conteneur  ind_c, char ch[]);
+int enregitrement_historrique_collecte(listeh*listhis, int id_c, int id_cm, int *id_coll, float val_oc_con);
+void operationdecharge(listecam*listcam);
+void les_camion_peut_etre_vider(listecam*listcam, int *k);
+void fonction_entree_id_camion_pour_decharge(listecam*listcam, int *id_cm, Camion **ind_cam);
+void confirmation_operation_decharge( int id_cm, char ch[], Camion ind_cam);
+void affichage_historique(listeh*listhis);
 
 #endif // THE_HEAD_OF_THE_PROJECT_H

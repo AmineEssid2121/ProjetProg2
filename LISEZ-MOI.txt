@@ -1,0 +1,61 @@
+COLLECTE  /  ENIT · 1A Télécommunications
+Amine Essid, Ayoub Daoud et Mariem Sidaoui
+
+OUVRIR LA CARTE
+1. Extraire tout le dossier ZIP sur un PC Windows 10 ou 11, 64 bits.
+2. Ouvrir Collecte.exe depuis un dossier accessible en écriture.
+3. Garder la fenêtre du programme C ouverte pendant la session. La carte
+   apparaît dans le navigateur par défaut. Si nécessaire, copier l'adresse
+   locale affichée dans la console dans Edge, Firefox ou Chrome.
+4. Utiliser Quitter dans la barre latérale de la carte pour arrêter le programme.
+   Une session sans connexion du navigateur s'arrête après 30 minutes.
+   Utiliser un seul onglet. Fermer la console ou l'interface classique avant
+   d'ouvrir la carte. Aucune connexion Internet n'est nécessaire.
+
+DÉMONSTRATION
+Si les listes sont vides, la carte s'ouvre en mode démo. Les exemples
+restent en mémoire dans cet onglet et disparaissent au rechargement.
+• Cliquer sur un conteneur en alerte dans la liste ou sur le plan.
+• Sélectionner un camion. Le premier proposé est le plus proche par la route
+  parmi ceux qui sont disponibles et ont assez de place.
+• Envoyer le camion. La caméra suit le trajet. On peut se déplacer librement
+  et reprendre le suivi avec Suivre le camion. Pause, 1×, 2× et 4× commandent
+  le temps simulé. Une seule collecte est animée à la fois.
+• Au terme du levage, le camion reçoit le volume du conteneur et une ligne
+  est ajoutée à l'historique. Annuler avant la fin laisse les volumes inchangés.
+• Dans Camions, sélectionner le véhicule puis Décharger pour compter une rotation.
+• La cloche liste les alertes et permet d'en simuler une en mode démo.
+• Le bouton Mode démo permet de recommencer ou de passer à Mes données.
+
+MES DONNÉES
+Basculer sur Mes données avant d'ajouter des éléments à conserver.
+Pour reprendre un projet existant, fermer les programmes, garder une copie
+de sauvegarde, puis copier ensemble zones.txt, conteneurs.txt, camions.txt
+et historique.txt à côté de Collecte.exe. Conserver aussi plan.txt s'il existe.
+Le programme ne mélange pas les exemples de démo avec ces fichiers.
+
+Ajouter d'abord une zone, puis des conteneurs et des camions. Choisir sur la
+carte permet de fixer l'emplacement avant de valider. Les conteneurs sont
+placés au bord de la rue et les camions sur la chaussée. Sans position choisie,
+le programme propose un placement automatique. Modifier permet de le changer.
+Le plan est une ville fictive inspirée de Tunis. Les pointillés représentent
+les secteurs les plus proches de chaque centre. La zone choisie dans le
+formulaire reste la référence pour les statistiques. Les patrouilles sont
+simulées, sans GPS. plan.txt mémorise les emplacements choisis et les points
+de départ des camions. La progression d'une mission n'est pas sauvegardée.
+Une alerte apparaît si l'occupation atteint le seuil défini en litres.
+Les notifications sont internes à l'application. Les volumes ne changent que
+lors d'une saisie, d'une collecte, d'un déchargement ou d'une simulation.
+Supprimer une zone retire également ses camions et ses conteneurs.
+
+CODE SOURCE
+serveur.c sert uniquement la carte locale, traite les commandes et appelle
+les fonctions C de votre projet. Le serveur utilise 127.0.0.1, un port
+dynamique et une clé temporaire. Ne pas partager l'adresse de session.
+plan.js dessine la ville, calcule les itinéraires et anime les camions.
+index.html, style.css et app.js gèrent l'affichage, les formulaires et la démo.
+Les textes des fichiers du projet utilisent Windows-1252.
+Pour recompiler la carte, fermer Collecte puis exécuter Compiler.bat
+avec MinGW-w64, gcc et windres disponibles dans le PATH.
+Pour la version Windows précédente, ouvrir Classique.exe. Les instructions
+de cette version et de la console C se trouvent dans Classique.md.

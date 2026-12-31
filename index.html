@@ -1,0 +1,18 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collecte · Supervision</title><link rel="stylesheet" href="style.css">
+</head><body>
+<header><div class="brand"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#008469"/><path d="M29 13a11 11 0 1 0-1 15" stroke="#fff" stroke-width="4.8" fill="none" stroke-linecap="round"/><path fill="#bbf393" d="M18 23Q17 14 32 16Q31 28 18 23"/></svg>Collecte</div>
+<h1 id="title">Carte des collectes</h1>
+<div class="tools" id="tools"></div></header>
+<main><nav id="nav"></nav><aside id="panel"></aside>
+<section id="map">
+<canvas id="plan" aria-label="Plan interactif des rues, zones, camions et conteneurs"></canvas>
+<div id="controls"></div>
+<div id="legend"></div><div id="zoom"></div>
+<div id="hint"></div>
+</section>
+</main>
+<div id="popup"></div><dialog id="dialog"></dialog>
+<div id="toast" role="status"></div>
+<script src="plan.js"></script><script src="app.js"></script></body></html>

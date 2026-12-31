@@ -1,6 +1,7 @@
 #include "the_head_of_the_project.h"
 #include <string.h>
 #include <time.h>
+#include <errno.h>
 
 // ==========================================
 // MENU PRINCIPAL
@@ -19,13 +20,13 @@ void afficherMenuPrincipal(void) {
 
 void InitialiserListes(listeZone *LZ, listeCont *LC, listecam *LCa, listeh *LH) {
     LZ->debut = NULL;
-    LZ->fin = NULL;
+
     LC->debut = NULL;
-    LC->fin = NULL;
+
     LCa->debut = NULL;
-    LCa->fin = NULL;
+
     LH->debut = NULL;
-    LH->fin = NULL;
+
 }
 
 void gererMenuPrincipal(void) {
@@ -43,6 +44,10 @@ void gererMenuPrincipal(void) {
     InitialiserListes(&LZ, &LC, &LCa, &LH);
 
     int choix = -1;
+    if (!chargerDonnees(&LZ, &LC, &LCa, &LH, &nb_zones, &nb_cont, &id_coll)) {
+        printf(COLOR_RED "Chargement impossible. Les fichiers restent inchanges.\n" COLOR_RESET);
+        choix = 0;
+    }
 
     while (choix != 0) {
         afficherMenuPrincipal();
@@ -55,7 +60,7 @@ void gererMenuPrincipal(void) {
 
         switch (choix) {
             case 1:
-                menuGestionZonesConteneurs(&LZ, &nb_zones, &LC, &nb_cont);
+                menuGestionZonesConteneurs(&LZ, &nb_zones, &LC, &nb_cont, &LCa);
                 break;
             case 2:
                 menuGestionCamions(&LCa, LZ);
@@ -64,9 +69,14 @@ void gererMenuPrincipal(void) {
                 menuOperations_De_Collecte_Et_Vidage(&LC, &LCa, &LH, &id_coll);
                 break;
             case 4:
-                menuStatistiquesAlertes();
+                menuStatistiquesAlertes(LZ, LC, LCa, LH, nb_cont);
                 break;
             case 0:
+                if (!sauvegarderDonnees(LZ, LC, LCa, LH)) {
+                    printf(COLOR_RED "Echec de sauvegarde. Verifiez les fichiers puis reessayez.\n" COLOR_RESET);
+                    choix = -1;
+                    break;
+                }
                 printf(COLOR_GREEN "\nSauvegarde des donnees et fermeture de l'application. Au revoir !\n" COLOR_RESET);
                 break;
             default:
@@ -79,32 +89,32 @@ void gererMenuPrincipal(void) {
         LZ.debut = LZ.debut->suivantZ;
         free(p);
     }
-    LZ.fin = NULL;
+
     while (LC.debut != NULL) {
         noeudsCont *p = LC.debut;
         LC.debut = LC.debut->suivantZ;
         free(p);
     }
-    LC.fin = NULL;
+
     while (LCa.debut != NULL) {
         noeudsCam *p = LCa.debut;
         LCa.debut = LCa.debut->suivantCa;
         free(p);
     }
-    LCa.fin = NULL;
+
     while (LH.debut != NULL) {
         noeudsHist *p = LH.debut;
         LH.debut = LH.debut->suivantH;
         free(p);
     }
-    LH.fin = NULL;
+
 }
 
 // ==========================================
 // CHOIX 1 : GESTION DES ZONES ET CONTENEURS
 // ==========================================
 
-void menuGestionZonesConteneurs(listeZone *LZ, int *nb_zones, listeCont *LC, int *nb_cont) {
+void menuGestionZonesConteneurs(listeZone *LZ, int *nb_zones, listeCont *LC, int *nb_cont, listecam *LCa) {
     int choix = -1;
 
     while (choix != 0) {
@@ -116,6 +126,8 @@ void menuGestionZonesConteneurs(listeZone *LZ, int *nb_zones, listeCont *LC, int
         printf("5. Afficher tous les conteneurs (avec alertes)\n");
         printf("6. Afficher les conteneurs filtres par zone\n");
         printf("7. Signaler une panne / Reactiver un conteneur\n");
+        printf("8. Supprimer un conteneur\n");
+        printf("9. Supprimer une zone\n");
         printf("0. Retour au menu principal\n");
         printf("-----------------------------------------\n");
         printf("Votre choix : ");
@@ -148,11 +160,17 @@ void menuGestionZonesConteneurs(listeZone *LZ, int *nb_zones, listeCont *LC, int
             case 7:
                 changerEtatConteneur(*LC, *nb_cont);
                 break;
+            case 8:
+                supprimerConteneur(LC,nb_cont);
+                break;
+            case 9:
+                supprimerZone(LZ, nb_zones, LC, LCa, nb_cont);
+                break;
             case 0:
                 printf("Retour au menu principal...\n");
                 break;
             default:
-                printf(COLOR_RED "Option invalide ! (0 a 7)\n" COLOR_RESET);
+                printf(COLOR_RED "Option invalide ! (0 a 9)\n" COLOR_RESET);
         }
     }
 }
@@ -165,15 +183,15 @@ void ajouterZoneTab(listeZone *LZ, Zone nouvelle_zone, int *n) {
     }
     p->ElementZone = nouvelle_zone;
     p->suivantZ = NULL;
-    p->precedentZ = NULL;
-    // Insertion en fin de liste avec double chainage
+    // Insertion en fin de liste avec simple chainage
     if (LZ->debut == NULL) {
         LZ->debut = p;
-        LZ->fin = p;
     } else {
-        LZ->fin->suivantZ = p;
-        p->precedentZ = LZ->fin;
-        LZ->fin = p;
+        noeudsZone *dernier = LZ->debut;
+        while (dernier->suivantZ != NULL) {
+            dernier = dernier->suivantZ;
+        }
+        dernier->suivantZ = p;
     }
     (*n)++;
     printf(COLOR_GREEN "Zone ajoutee avec succes !\n" COLOR_RESET);
@@ -229,15 +247,15 @@ void ajouterConteneurTab(listeCont *LC, Conteneur nouveau_cont, int *nb_c) {
     }
     p->ElementCont = nouveau_cont;
     p->suivantZ = NULL;
-    p->precedentZ = NULL;
-    // Insertion en fin de liste avec double chainage
+    // Insertion en fin de liste avec simple chainage
     if (LC->debut == NULL) {
         LC->debut = p;
-        LC->fin = p;
     } else {
-        LC->fin->suivantZ = p;
-        p->precedentZ = LC->fin;
-        LC->fin = p;
+        noeudsCont *dernier = LC->debut;
+        while (dernier->suivantZ != NULL) {
+            dernier = dernier->suivantZ;
+        }
+        dernier->suivantZ = p;
     }
     (*nb_c)++;
     printf(COLOR_GREEN "Conteneur ajoute avec succes !\n" COLOR_RESET);
@@ -455,6 +473,184 @@ void changerEtatConteneur(listeCont LC, int nb_c) {
     printf(COLOR_RED "Conteneur ID %d introuvable.\n" COLOR_RESET, id);
 }
 
+void supprimerConteneur(listeCont *LC,int *nb_c)
+{ int id;
+noeudsCont*parc;
+noeudsCont*prec;
+if (LC->debut==NULL)
+{ printf("aucun conteneur a supprimer \n");
+  return ;
+}
+printf("donner l'identfiant du conteneur a supprimer :");
+scanf("%d",&id);
+parc=LC->debut;
+prec=NULL;
+// recherche du conteneur
+while(parc!=NULL &&parc->ElementCont.id_cont!=id)
+{ prec=parc;
+ parc=parc->suivantZ;
+
+}
+if(parc==NULL)
+{
+    printf(COLOR_RED"conteneur introuvables !\n" COLOR_RESET);
+    return;
+}
+// suppression du premier element
+if(prec==NULL)
+{
+  LC->debut =parc->suivantZ;
+}
+else{prec->suivantZ=parc->suivantZ;}
+free(parc);
+if(nb_c!=NULL){(*nb_c)--;}
+printf(COLOR_GREEN"conteneur supprime avec sucees !\n"COLOR_RESET);
+}
+
+int  afficherelemntsZones(listeCont LC,listecam LCa,int id)
+{ noeudsCont*pc;
+  noeudsCam*pm;
+  int trouvecont=0;
+  int trouvecam=0;
+  printf("\n==========================================\n");
+  printf(" Elements de la zone %d \n",id);
+  printf("============================================\n");
+// recherchedes conteneurs
+printf("\n les coteneneurs associes :\n");
+pc=LC.debut;
+while(pc!=NULL)
+{ if(pc->ElementCont.id_zone==id)
+{
+   printf("id conteneur :%d\n",pc->ElementCont.id_cont);
+   trouvecont=1;
+
+
+}
+ pc=pc->suivantZ;
+}
+if(trouvecont==0){printf("aucun contrneur associe \n");}
+// recherche des camion
+printf("les camions associes:\n");
+pm=LCa.debut;
+while(pm!=NULL)
+{ if (pm->ElementCam.id_zone==id)
+   { printf("id camion :%d\n",pm->ElementCam.id_cam);
+     trouvecam=1;
+
+   }
+   pm=pm->suivantCa;
+}
+if(trouvecam==0){printf("aucun camion  associe \n");}
+printf("===========================================");
+if(trouvecont==1||trouvecam==1)
+    return 1;
+else
+
+    {return 0;}
+
+}
+
+
+void supprimerconteneurparzone(listeCont *LC,int id,int *nb_c)
+{
+
+
+    noeudsCont *parc;
+    noeudsCont *prec;
+     noeudsCont *sup;
+
+    parc = LC->debut;
+    prec = NULL;
+
+ while (parc != NULL)
+    {
+        if (parc->ElementCont.id_zone == id)
+        {  if (prec == NULL)
+            {
+                LC->debut = parc->suivantZ;
+            }
+            else
+            {
+                prec->suivantZ = parc->suivantZ;
+            }
+          sup = parc;
+            parc = parc->suivantZ;
+
+            free(sup);
+
+            if (nb_c != NULL)
+            {
+                (*nb_c)--;
+            }
+        }
+        else
+        {
+            prec = parc;
+            parc = parc->suivantZ;
+        }
+    }
+
+    printf("Les conteneurs associes a la zone %d ont ete supprimes.\n", id);
+}
+
+
+
+
+
+void supprimerZone(listeZone*LZ,int * nb_z,listeCont *LC ,listecam *LCa,int *nb_c)
+{ noeudsZone*parc;
+ noeudsZone*prec;
+ int id;
+ int choix;
+ int existe ;
+
+
+if(LZ->debut==NULL)
+{
+    printf("aucun zone a supprimer\n");
+    return;
+}
+ printf("donner l'identifiant de  zone a supprimer\n");
+ scanf("%d",&id);
+ parc=LZ->debut;
+ prec=NULL;
+ while(parc!=NULL&&parc->ElementZone.id_zone!=id)
+ { prec=parc;
+  parc=parc->suivantZ;
+
+ }
+  if(parc==NULL)
+{
+    printf(COLOR_RED"Zone introuvables !\n" COLOR_RESET);
+    return;
+}
+// afficher les elments associes
+
+existe =afficherelemntsZones(*LC,*LCa,id);
+if(existe==1){
+printf("\n confirmer la suppression ?\n");
+printf("1.oui \n");
+printf("2.non \n");
+printf("votre choix :");
+scanf("%d",&choix);
+if(choix !=1)
+{
+    printf("suppression annulee.\n");
+    return;
+}
+supprimerconteneurparzone(LC,id,nb_c);
+supprimerCamionsParZone(LCa,  id);
+}
+if(prec ==NULL)
+{
+    LZ->debut=parc->suivantZ;
+}
+else{prec->suivantZ=parc->suivantZ;}
+free(parc);
+if(nb_z!=NULL){(*nb_z)--;}
+printf(COLOR_GREEN"zone supprime avec sucees !\n"COLOR_RESET);
+}
+
 // ==========================================
 // CHOIX 2 : GESTION DES CAMIONS DE COLLECTE
 // ==========================================
@@ -474,6 +670,7 @@ void menuGestionCamions(listecam*l, listeZone iz) {
         printf("       1. Ajouter un camion\n");
         printf("       2. Modifier un camion\n");
         printf("       3. Afficher les camions et taux\n");
+        printf("       4. Supprimer un camion\n");
         printf("       0. Retour au menu principal\n");
         printf(COLOR_RESET);
 
@@ -501,6 +698,9 @@ void menuGestionCamions(listecam*l, listeZone iz) {
             case 3:
                 AffichierCamionettaux(*l);
                 break;
+            case 4:
+                supprimercamion(l);
+                break;
             case 0:
                 printf(COLOR_GREEN "\nRetour au menu principal...\n" COLOR_RESET);
                 break;
@@ -523,6 +723,7 @@ Camion saisirCamion(listecam l,  listeZone iz) {
     c.val_occup_cam = SaisirOccupation(c.max_occup_cam);
     c.id_zone = SaisirIdzone(iz);
     c.etat_dispo = SaisirDisponibilite();
+    c.nb_rotations = 0;
 
     return c;
 }
@@ -629,18 +830,20 @@ int AjouterCamion(listecam *l, listeZone iz) {
    nouv->ElementCam= saisirCamion(*l,iz);
    // initliaser les pointeurs
     nouv->suivantCa= NULL;
-    nouv->precedentCa=NULL;
     // verifier si la liste des camions est vide
      if(l->debut==NULL)
      {
          l->debut=nouv;
-         l->fin=nouv;
      }
     // ajouter le camion a la fin
     else
-    {  nouv->precedentCa=l->fin;
-        l->fin->suivantCa=nouv;
-        l->fin=nouv;
+    {
+        noeudsCam*parc=l->debut;
+        while(parc->suivantCa!=NULL)
+        {
+            parc=parc->suivantCa;
+        }
+        parc->suivantCa=nouv;
     }
         printf(COLOR_GREEN "\nCamion ajoute avec succes !\n" COLOR_RESET);
     return 0;
@@ -803,6 +1006,79 @@ int verfierZone(int id, listeZone iz )
 
 
 
+void supprimercamion(listecam *LCa)
+{ int id;
+ noeudsCam*parc;
+ noeudsCam*prec;
+ if(LCa->debut ==NULL)
+ { printf("aucun camion a supprimer \n");
+ return;
+
+ }
+printf("donner l'identfiant de camion a supprimer\n");
+scanf("%d",&id);
+parc=LCa->debut;
+prec=NULL;
+while(parc!=NULL&& parc->ElementCam.id_cam!=id   )
+{ prec  =parc;
+  parc=parc->suivantCa;
+
+}
+
+if(parc==NULL)
+{
+    printf(COLOR_RED"camion introuvable !\n"COLOR_RESET);
+    return;
+}
+if(prec == NULL)
+{
+    LCa->debut = parc->suivantCa;
+}
+else
+{
+    prec->suivantCa = parc->suivantCa;
+}
+free(parc);
+printf(COLOR_GREEN"camion supprime avec sucess !\n"COLOR_RESET);
+}
+
+void supprimerCamionsParZone(listecam *LCa, int id)
+{
+    noeudsCam *parc;
+    noeudsCam *prec;
+
+    parc = LCa->debut;
+    prec = NULL;
+
+    while (parc != NULL)
+    {
+        if (parc->ElementCam.id_zone == id)
+        {
+            // Suppression du premier element
+            if (prec == NULL)
+            {
+                LCa->debut = parc->suivantCa;
+            }
+            else
+            {
+                prec->suivantCa = parc->suivantCa;
+            }
+
+            noeudsCam *sup = parc;
+            parc = parc->suivantCa;
+
+            free(sup);
+        }
+        else
+        {
+            prec = parc;
+            parc = parc->suivantCa;
+        }
+    }
+
+    printf("Les camions associes a la zone %d ont ete supprimes.\n", id);
+}
+
 // ==========================================
 // CHOIX 3 : OPERATIONS DE COLLECTE ET VIDAGE
 // ==========================================
@@ -869,7 +1145,7 @@ void OperationVidage(listeCont*listcon,listecam*listcam,listeh*listhis, int *id_
                     printf(COLOR_RED "operation de vidage annule" COLOR_RESET);
                     break;
                 }
-                if (!enregitrement_historrique_collecte(listhis, id_c, id_cm, id_coll, val_oc_con))
+                if (!enregitrement_historrique_collecte(listhis, id_c, id_cm, id_coll, val_oc_con, ind_c->id_zone))
                     break;
                 ind_cam->val_occup_cam += ind_c->val_occup_cont;
                 ind_c->val_occup_cont = 0;
@@ -980,8 +1256,8 @@ void confirmation_operation_vidage( int id_c, int id_cm,Conteneur  ind_c, char c
     }
 }
 
-int enregitrement_historrique_collecte(listeh*listhis, int id_c, int id_cm, int *id_coll, float val_oc_con) {
-    noeudsHist*h,*parc,*pres;
+int enregitrement_historrique_collecte(listeh*listhis, int id_c, int id_cm, int *id_coll, float val_oc_con, int id_zone) {
+    noeudsHist*h,*parc;
     h=malloc(sizeof(noeudsHist));
     if(h==NULL){
         printf(COLOR_RED "Erreur d'allocation de memoire !\n" COLOR_RESET);
@@ -1000,6 +1276,7 @@ int enregitrement_historrique_collecte(listeh*listhis, int id_c, int id_cm, int 
     h->ElementHis.id_cont         = id_c;
     h->ElementHis.id_cam          = id_cm;
     h->ElementHis.volume_collecte = val_oc_con;
+    h->ElementHis.id_zone         = id_zone;
 
     snprintf(h->ElementHis.date_hr_collecte.ch_date, sizeof(h->ElementHis.date_hr_collecte.ch_date),
              "Date : %02d/%02d/%04d\nHeure : %02d:%02d:%02d\n",
@@ -1007,20 +1284,15 @@ int enregitrement_historrique_collecte(listeh*listhis, int id_c, int id_cm, int 
              instant->tm_hour, instant->tm_min, instant->tm_sec);
     if(listhis->debut==NULL){
         h->suivantH=NULL;
-        h->precedentH=NULL;
         listhis->debut=h;
-        listhis->fin=h;
     }
 
     else{
         while(parc->suivantH!=NULL){
             parc=parc->suivantH;
         }
-        pres=parc;
         parc->suivantH=h;
         h->suivantH=NULL;
-        h->precedentH=pres;
-        listhis->fin=h;
     }
     return 1;
 }
@@ -1046,6 +1318,7 @@ void operationdecharge(listecam*listcam) {
             }
             ind_cam->val_occup_cam = 0;
             ind_cam->etat_dispo = 1;
+            ind_cam->nb_rotations++;
             printf(COLOR_GREEN "operation de decharge validee" COLOR_RESET);
             break;
         }
@@ -1144,6 +1417,584 @@ void affichage_historique(listeh*listhis) {
 //            CHOIX 4
 // ==========================================
 
-void menuStatistiquesAlertes(void) {
-    printf(COLOR_CYAN "\n[Sous-menu : Statistiques et alertes]\n" COLOR_RESET);
+// Calcul du taux de remplissage d'un conteneur
+float tauxRemplissageConteneur(Conteneur c) {
+    if (c.max_occup_cont <= 0)
+        return 0;
+    return (c.val_occup_cont / c.max_occup_cont) * 100.0f;
+}
+
+static void afficherUnConteneur(Conteneur c) {
+    printf("ID: %d | Zone: %d | Lieu: %s | Remplissage: %.1f/%.1f L (%.1f%%) | Etat: %s",
+           c.id_cont, c.id_zone, c.emplacement, c.val_occup_cont,
+           c.max_occup_cont, tauxRemplissageConteneur(c), c.etat ? "Actif" : "En panne");
+    if (c.val_occup_cont >= c.max_occup_cont)
+        printf(COLOR_RED " [SATURE]\n" COLOR_RESET);
+    else if (c.val_occup_cont >= c.val_notif_cont)
+        printf(COLOR_YELLOW " [ALERTE]\n" COLOR_RESET);
+    else
+        printf("\n");
+}
+
+// Comparaison des priorites : taux decroissant, puis ID croissant
+static int plusPrioritaire(Conteneur a, Conteneur b) {
+    float ta = tauxRemplissageConteneur(a);
+    float tb = tauxRemplissageConteneur(b);
+    return ta > tb || (ta == tb && a.id_cont < b.id_cont);
+}
+
+void afficherAlertesPrioritaires(listeCont LC) {
+    noeudsCont *dernier = NULL;
+    noeudsCont *p, *prioritaire;
+    int trouve = 0;
+
+    printf(COLOR_CYAN "\n--- CONTENEURS PRIORITAIRES ---\n" COLOR_RESET);
+    // Chercher le prochain conteneur prioritaire sans modifier la liste
+    do {
+        prioritaire = NULL;
+        p = LC.debut;
+        while (p != NULL) {
+            if (p->ElementCont.val_occup_cont >= p->ElementCont.val_notif_cont ||
+                p->ElementCont.val_occup_cont >= p->ElementCont.max_occup_cont) {
+                if (dernier == NULL || plusPrioritaire(dernier->ElementCont, p->ElementCont)) {
+                    if (prioritaire == NULL || plusPrioritaire(p->ElementCont, prioritaire->ElementCont))
+                        prioritaire = p;
+                }
+            }
+            p = p->suivantZ;
+        }
+        if (prioritaire != NULL) {
+            afficherUnConteneur(prioritaire->ElementCont);
+            dernier = prioritaire;
+            trouve = 1;
+        }
+    } while (prioritaire != NULL);
+
+    if (!trouve)
+        printf(COLOR_GREEN "Aucun conteneur en alerte ou sature.\n" COLOR_RESET);
+}
+
+void statistiquesParZone(listeZone LZ, listeCont LC, listeh LH) {
+    noeudsZone *z = LZ.debut;
+    if (z == NULL) {
+        printf(COLOR_RED "Aucune zone enregistree.\n" COLOR_RESET);
+        return;
+    }
+    printf(COLOR_CYAN "\n--- STATISTIQUES PAR ZONE ---\n" COLOR_RESET);
+    while (z != NULL) {
+        float occupation = 0, capacite = 0, volume = 0, taux = 0;
+        int nb = 0;
+        noeudsCont *c = LC.debut;
+        noeudsHist *h = LH.debut;
+
+        // Somme des occupations et des capacites des conteneurs de la zone
+        while (c != NULL) {
+            if (c->ElementCont.id_zone == z->ElementZone.id_zone) {
+                occupation += c->ElementCont.val_occup_cont;
+                capacite += c->ElementCont.max_occup_cont;
+                nb++;
+            }
+            c = c->suivantZ;
+        }
+        // Somme des volumes collectes dans cette zone
+        while (h != NULL) {
+            if (h->ElementHis.id_zone == z->ElementZone.id_zone)
+                volume += h->ElementHis.volume_collecte;
+            h = h->suivantH;
+        }
+        if (capacite > 0)
+            taux = (occupation / capacite) * 100.0f;
+        printf("Zone %d (%s) | Conteneurs: %d | Remplissage: %.1f/%.1f L (%.1f%%) | Volume collecte: %.1f L\n",
+               z->ElementZone.id_zone, z->ElementZone.nom_zone, nb,
+               occupation, capacite, taux, volume);
+        z = z->suivantZ;
+    }
+}
+
+void statistiquesParCamion(listecam LCa, listeh LH) {
+    noeudsCam *c = LCa.debut;
+    if (c == NULL) {
+        printf(COLOR_RED "Aucun camion enregistre.\n" COLOR_RESET);
+        return;
+    }
+    printf(COLOR_CYAN "\n--- STATISTIQUES PAR CAMION ---\n" COLOR_RESET);
+    while (c != NULL) {
+        float volume = 0;
+        int nb_collectes = 0;
+        noeudsHist *h = LH.debut;
+        while (h != NULL) {
+            if (h->ElementHis.id_cam == c->ElementCam.id_cam) {
+                volume += h->ElementHis.volume_collecte;
+                nb_collectes++;
+            }
+            h = h->suivantH;
+        }
+        printf("Camion %d (%s) | Volume collecte: %.1f L | Collectes: %d | Rotations: %d\n",
+               c->ElementCam.id_cam, c->ElementCam.matricule, volume,
+               nb_collectes, c->ElementCam.nb_rotations);
+        c = c->suivantCa;
+    }
+}
+
+// Tri par selection : echanger les elements, sans changer les pointeurs
+void trierConteneurs(listeCont LC) {
+    noeudsCont *p = LC.debut;
+    while (p != NULL) {
+        noeudsCont *max = p;
+        noeudsCont *q = p->suivantZ;
+        while (q != NULL) {
+            if (plusPrioritaire(q->ElementCont, max->ElementCont))
+                max = q;
+            q = q->suivantZ;
+        }
+        if (max != p) {
+            Conteneur temp = p->ElementCont;
+            p->ElementCont = max->ElementCont;
+            max->ElementCont = temp;
+        }
+        p = p->suivantZ;
+    }
+}
+
+// Transformer la date JJ/MM/AAAA et l'heure en un nombre AAAAMMJJHHMMSS
+static long long cleDate(Historique h) {
+    int j, m, a, heure, minute, seconde;
+    if (sscanf(h.date_hr_collecte.ch_date, "Date : %d/%d/%d\nHeure : %d:%d:%d",
+               &j, &m, &a, &heure, &minute, &seconde) != 6)
+        return 0;
+    return a * 10000000000LL + m * 100000000LL + j * 1000000LL
+           + heure * 10000LL + minute * 100LL + seconde;
+}
+
+void trierOperations(listeh LH) {
+    noeudsHist *p = LH.debut;
+    while (p != NULL) {
+        noeudsHist *max = p;
+        noeudsHist *q = p->suivantH;
+        while (q != NULL) {
+            if (cleDate(q->ElementHis) > cleDate(max->ElementHis) ||
+                (cleDate(q->ElementHis) == cleDate(max->ElementHis) &&
+                 q->ElementHis.id_collect > max->ElementHis.id_collect))
+                max = q;
+            q = q->suivantH;
+        }
+        if (max != p) {
+            Historique temp = p->ElementHis;
+            p->ElementHis = max->ElementHis;
+            max->ElementHis = temp;
+        }
+        p = p->suivantH;
+    }
+}
+
+static int lireEntierChoix4(int *valeur) {
+    int resultat = scanf("%d", valeur);
+    int c = getchar();
+    if (resultat == 1 && (c == '\n' || c == EOF))
+        return 1;
+    while (c != '\n' && c != EOF)
+        c = getchar();
+    printf(COLOR_RED "Saisie invalide. Veuillez entrer un entier.\n" COLOR_RESET);
+    return 0;
+}
+
+void menuTri(listeCont LC, int nb_c, listeh LH) {
+    int choix = -1;
+    while (choix != 0) {
+        printf(COLOR_CYAN "\n--- TRI ---\n" COLOR_RESET);
+        printf("1. Conteneurs par taux de remplissage decroissant\n");
+        printf("2. Operations par date (plus recente en premier)\n");
+        printf("0. Retour\nVotre choix : ");
+        if (!lireEntierChoix4(&choix)) {
+            if (feof(stdin)) return;
+            continue;
+        }
+        switch (choix) {
+            case 1:
+                trierConteneurs(LC);
+                afficherConteneurs(LC, nb_c);
+                break;
+            case 2:
+                trierOperations(LH);
+                affichage_historique(&LH);
+                break;
+            case 0:
+                break;
+            default:
+                printf(COLOR_RED "Choix invalide.\n" COLOR_RESET);
+        }
+    }
+}
+
+void rechercherConteneurs(listeCont LC, int critere) {
+    int id = 0, trouve = 0;
+    char emplacement[100];
+    noeudsCont *p = LC.debut;
+    if (critere == 2) {
+        printf("Entrez l'emplacement (ou une partie) : ");
+        if (scanf(" %99[^\n]", emplacement) != 1)
+            return;
+        int c;
+        while ((c = getchar()) != '\n' && c != EOF);
+    } else {
+        printf("Entrez l'ID %s : ", critere == 1 ? "du conteneur" : "de la zone");
+        if (!lireEntierChoix4(&id))
+            return;
+    }
+    while (p != NULL) {
+        if ((critere == 1 && p->ElementCont.id_cont == id) ||
+            (critere == 2 && strstr(p->ElementCont.emplacement, emplacement) != NULL) ||
+            (critere == 3 && p->ElementCont.id_zone == id)) {
+            afficherUnConteneur(p->ElementCont);
+            trouve = 1;
+        }
+        p = p->suivantZ;
+    }
+    if (!trouve)
+        printf(COLOR_RED "Aucun conteneur trouve.\n" COLOR_RESET);
+}
+
+void rechercherCamions(listecam LCa, int critere) {
+    int id, trouve = 0;
+    noeudsCam *p = LCa.debut;
+    printf("Entrez l'ID %s : ", critere == 1 ? "du camion" : "de la zone");
+    if (!lireEntierChoix4(&id))
+        return;
+    while (p != NULL) {
+        if ((critere == 1 && p->ElementCam.id_cam == id) ||
+            (critere == 2 && p->ElementCam.id_zone == id)) {
+            printf("ID: %d | Matricule: %s | Zone: %d | Occupation: %.1f/%.1f L | Etat: %s\n",
+                   p->ElementCam.id_cam, p->ElementCam.matricule, p->ElementCam.id_zone,
+                   p->ElementCam.val_occup_cam, p->ElementCam.max_occup_cam,
+                   p->ElementCam.etat_dispo ? "Disponible" : "Non disponible");
+            trouve = 1;
+        }
+        p = p->suivantCa;
+    }
+    if (!trouve)
+        printf(COLOR_RED "Aucun camion trouve.\n" COLOR_RESET);
+}
+
+void menuRecherche(listeCont LC, listecam LCa) {
+    int choix = -1;
+    while (choix != 0) {
+        printf(COLOR_CYAN "\n--- RECHERCHE ---\n" COLOR_RESET);
+        printf("1. Conteneur par ID\n2. Conteneur par emplacement\n3. Conteneurs par zone\n");
+        printf("4. Camion par ID\n5. Camions par zone\n0. Retour\nVotre choix : ");
+        if (!lireEntierChoix4(&choix)) {
+            if (feof(stdin)) return;
+            continue;
+        }
+        switch (choix) {
+            case 1:
+            case 2:
+            case 3:
+                rechercherConteneurs(LC, choix);
+                break;
+            case 4:
+            case 5:
+                rechercherCamions(LCa, choix - 3);
+                break;
+            case 0:
+                break;
+            default:
+                printf(COLOR_RED "Choix invalide.\n" COLOR_RESET);
+        }
+    }
+}
+
+void menuStatistiquesAlertes(listeZone LZ, listeCont LC, listecam LCa, listeh LH, int nb_c) {
+    int choix = -1;
+    while (choix != 0) {
+        printf(COLOR_CYAN "\n====== STATISTIQUES ET ALERTES ======\n" COLOR_RESET);
+        printf("1. Liste prioritaire des conteneurs\n");
+        printf("2. Statistiques par zone\n");
+        printf("3. Statistiques par camion\n");
+        printf("4. Tri des conteneurs et des operations\n");
+        printf("5. Recherche de conteneurs et camions\n");
+        printf("0. Retour au menu principal\nVotre choix : ");
+        if (!lireEntierChoix4(&choix)) {
+            if (feof(stdin)) return;
+            continue;
+        }
+        switch (choix) {
+            case 1:
+                afficherAlertesPrioritaires(LC);
+                break;
+            case 2:
+                statistiquesParZone(LZ, LC, LH);
+                break;
+            case 3:
+                statistiquesParCamion(LCa, LH);
+                break;
+            case 4:
+                menuTri(LC, nb_c, LH);
+                break;
+            case 5:
+                menuRecherche(LC, LCa);
+                break;
+            case 0:
+                break;
+            default:
+                printf(COLOR_RED "Choix invalide.\n" COLOR_RESET);
+        }
+    }
+}
+
+// ==========================================
+// GESTION DES FICHIERS TEXTE
+// ==========================================
+
+static const char *fichiers[] = {"zones.txt", "conteneurs.txt", "camions.txt", "historique.txt"};
+
+static int lireLigne(FILE *f, char ligne[], int taille) {
+    if (fgets(ligne, taille, f) == NULL || strchr(ligne, '\n') == NULL)
+        return 0;
+    ligne[strcspn(ligne, "\r\n")] = '\0';
+    return 1;
+}
+
+static int chargerZones(FILE *f, listeZone *LZ, int *nb_zones) {
+    char ligne[200], reste;
+    // place indique ou raccorder le prochain noeud, sans inverser la liste.
+    noeudsZone **place = &LZ->debut;
+    Zone z;
+
+    while (lireLigne(f, ligne, sizeof(ligne))) {
+        if (strcmp(ligne, "FIN") == 0)
+            return fgetc(f) == EOF && !ferror(f);
+
+        if (sscanf(ligne, "%d %c", &z.id_zone, &reste) != 1)
+            return 0;
+        if (!lireLigne(f, ligne, sizeof(ligne)) || strlen(ligne) >= sizeof(z.nom_zone))
+            return 0;
+        strcpy(z.nom_zone, ligne);
+        if (!lireLigne(f, ligne, sizeof(ligne)) || strlen(ligne) >= sizeof(z.description))
+            return 0;
+        strcpy(z.description, ligne);
+
+        *place = malloc(sizeof(noeudsZone));
+        if (*place == NULL)
+            return 0;
+        (*place)->ElementZone = z;
+        (*place)->suivantZ = NULL;
+        place = &(*place)->suivantZ;
+        (*nb_zones)++;
+    }
+    return 0;
+}
+
+static int chargerConteneurs(FILE *f, listeCont *LC, int *nb_cont) {
+    char ligne[200], reste;
+    noeudsCont **place = &LC->debut;
+    Conteneur c;
+    int etat;
+
+    while (lireLigne(f, ligne, sizeof(ligne))) {
+        if (strcmp(ligne, "FIN") == 0)
+            return fgetc(f) == EOF && !ferror(f);
+
+        if (sscanf(ligne, "%d %f %f %f %d %d %c", &c.id_cont, &c.max_occup_cont, &c.val_notif_cont,
+                   &c.val_occup_cont, &c.id_zone, &etat, &reste) != 6)
+            return 0;
+        if (etat != 0 && etat != 1)
+            return 0;
+        c.etat = etat;
+        if (!lireLigne(f, ligne, sizeof(ligne)) || strlen(ligne) >= sizeof(c.emplacement))
+            return 0;
+        strcpy(c.emplacement, ligne);
+
+        *place = malloc(sizeof(noeudsCont));
+        if (*place == NULL)
+            return 0;
+        (*place)->ElementCont = c;
+        (*place)->suivantZ = NULL;
+        place = &(*place)->suivantZ;
+        (*nb_cont)++;
+    }
+    return 0;
+}
+
+static int chargerCamions(FILE *f, listecam *LCa) {
+    char ligne[200], reste;
+    noeudsCam **place = &LCa->debut;
+    Camion c;
+    int etat;
+
+    while (lireLigne(f, ligne, sizeof(ligne))) {
+        if (strcmp(ligne, "FIN") == 0)
+            return fgetc(f) == EOF && !ferror(f);
+
+        if (sscanf(ligne, "%d %f %f %d %d %d %c", &c.id_cam, &c.max_occup_cam, &c.val_occup_cam,
+                   &c.id_zone, &etat, &c.nb_rotations, &reste) != 6)
+            return 0;
+        if (etat != 0 && etat != 1)
+            return 0;
+        c.etat_dispo = etat;
+        if (!lireLigne(f, ligne, sizeof(ligne)) || strlen(ligne) >= sizeof(c.matricule))
+            return 0;
+        strcpy(c.matricule, ligne);
+
+        *place = malloc(sizeof(noeudsCam));
+        if (*place == NULL)
+            return 0;
+        (*place)->ElementCam = c;
+        (*place)->suivantCa = NULL;
+        place = &(*place)->suivantCa;
+    }
+    return 0;
+}
+
+static int chargerHistorique(FILE *f, listeh *LH, int *id_coll) {
+    char ligne[200], reste;
+    noeudsHist **place = &LH->debut;
+    Historique h;
+
+    while (lireLigne(f, ligne, sizeof(ligne))) {
+        if (strcmp(ligne, "FIN") == 0)
+            return fgetc(f) == EOF && !ferror(f);
+
+        if (sscanf(ligne, "%d %d %d %d %f %c", &h.id_collect, &h.id_cont, &h.id_cam,
+                   &h.id_zone, &h.volume_collecte, &reste) != 5)
+            return 0;
+        char date[40], heure[40];
+        if (!lireLigne(f, date, sizeof(date)) || !lireLigne(f, heure, sizeof(heure)))
+            return 0;
+        snprintf(h.date_hr_collecte.ch_date, sizeof(h.date_hr_collecte.ch_date),
+                 "%s\n%s\n", date, heure);
+        if (cleDate(h) == 0)
+            return 0;
+
+        *place = malloc(sizeof(noeudsHist));
+        if (*place == NULL)
+            return 0;
+        (*place)->ElementHis = h;
+        (*place)->suivantH = NULL;
+        place = &(*place)->suivantH;
+        if (h.id_collect > *id_coll)
+            *id_coll = h.id_collect;
+    }
+    return 0;
+}
+
+int chargerDonnees(listeZone *LZ, listeCont *LC, listecam *LCa, listeh *LH,
+                   int *nb_zones, int *nb_cont, int *id_coll) {
+    FILE *f;
+    int absents = 0, ok = 0;
+
+    for (int i = 0; i < 4; i++) {
+        f = fopen(fichiers[i], "r");
+        if (f == NULL) {
+            if (errno != ENOENT) {
+                perror(fichiers[i]);
+                return 0;
+            }
+            absents++;
+            continue;
+        }
+
+        switch (i) {
+            case 0: ok = chargerZones(f, LZ, nb_zones); break;
+            case 1: ok = chargerConteneurs(f, LC, nb_cont); break;
+            case 2: ok = chargerCamions(f, LCa); break;
+            case 3: ok = chargerHistorique(f, LH, id_coll); break;
+        }
+        fclose(f);
+        if (!ok) {
+            printf("Erreur de lecture de %s\n", fichiers[i]);
+            return 0;
+        }
+    }
+
+    // Au premier lancement, aucun des quatre fichiers n'existe.
+    if (absents != 0 && absents != 4) {
+        printf("Sauvegarde incomplete.\n");
+        return 0;
+    }
+    return 1;
+}
+
+int sauvegarderDonnees(listeZone LZ, listeCont LC, listecam LCa, listeh LH) {
+    FILE *f[4];
+    const char *temp[] = {"zones.txt.tmp", "conteneurs.txt.tmp", "camions.txt.tmp", "historique.txt.tmp"};
+    const char *ancien[] = {"zones.txt.bak", "conteneurs.txt.bak", "camions.txt.bak", "historique.txt.bak"};
+    int i, ok = 1, copie[4] = {0};
+
+    for (i = 0; i < 4; i++) {
+        f[i] = fopen(ancien[i], "r");
+        if (f[i] != NULL) {
+            fclose(f[i]);
+            printf("Copie de sauvegarde deja presente : %s\n", ancien[i]);
+            return 0;
+        }
+    }
+
+    for (i = 0; i < 4; i++) {
+        f[i] = fopen(temp[i], "w");
+        if (f[i] == NULL) {
+            perror(temp[i]);
+            for (int j = 0; j < i; j++)
+                fclose(f[j]);
+            return 0;
+        }
+    }
+
+    for (noeudsZone *p = LZ.debut; p != NULL; p = p->suivantZ) {
+        Zone z = p->ElementZone;
+        fprintf(f[0], "%d\n%s\n%s\n", z.id_zone, z.nom_zone, z.description);
+    }
+
+    for (noeudsCont *p = LC.debut; p != NULL; p = p->suivantZ) {
+        Conteneur c = p->ElementCont;
+        fprintf(f[1], "%d %.9g %.9g %.9g %d %d\n%s\n", c.id_cont, c.max_occup_cont, c.val_notif_cont,
+                c.val_occup_cont, c.id_zone, c.etat, c.emplacement);
+    }
+
+    for (noeudsCam *p = LCa.debut; p != NULL; p = p->suivantCa) {
+        Camion c = p->ElementCam;
+        fprintf(f[2], "%d %.9g %.9g %d %d %d\n%s\n", c.id_cam, c.max_occup_cam, c.val_occup_cam,
+                c.id_zone, c.etat_dispo, c.nb_rotations, c.matricule);
+    }
+
+    for (noeudsHist *p = LH.debut; p != NULL; p = p->suivantH) {
+        Historique h = p->ElementHis;
+        fprintf(f[3], "%d %d %d %d %.9g\n%s", h.id_collect, h.id_cont, h.id_cam,
+                h.id_zone, h.volume_collecte, h.date_hr_collecte.ch_date);
+    }
+
+    for (i = 0; i < 4; i++) {
+        fprintf(f[i], "FIN\n");
+        if (ferror(f[i]))
+            ok = 0;
+        if (fclose(f[i]) != 0)
+            ok = 0;
+    }
+    if (!ok)
+        return 0;
+
+    // Garder les anciens fichiers jusqu'a la fin de la sauvegarde.
+    for (i = 0; i < 4; i++) {
+        if (rename(fichiers[i], ancien[i]) == 0)
+            copie[i] = 1;
+        else if (errno != ENOENT)
+            break;
+        if (rename(temp[i], fichiers[i]) != 0)
+            break;
+    }
+
+    if (i < 4) {
+        perror(fichiers[i]);
+        for (int j = 0; j < 4; j++) {
+            if (j < i)
+                remove(fichiers[j]);
+            if (copie[j] && rename(ancien[j], fichiers[j]) != 0)
+                perror(ancien[j]);
+            remove(temp[j]);
+        }
+        return 0;
+    }
+    for (i = 0; i < 4; i++)
+        if (copie[i])
+            remove(ancien[i]);
+    return 1;
 }

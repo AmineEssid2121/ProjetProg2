@@ -33,11 +33,10 @@ typedef struct {
 typedef struct noeudsZone {
     Zone ElementZone;
     struct noeudsZone *suivantZ;
-    struct noeudsZone *precedentZ;
 } noeudsZone;
 typedef struct {
     noeudsZone*debut;
-    noeudsZone*fin;
+
 }listeZone;
 
 // Structure 2 : Conteneur de déchets
@@ -53,11 +52,10 @@ typedef struct {
 typedef struct noeudsCont {
     Conteneur ElementCont;
     struct noeudsCont *suivantZ;
-    struct noeudsCont *precedentZ;
 } noeudsCont;
 typedef struct {
     noeudsCont*debut;
-    noeudsCont*fin;
+
 }listeCont;
 
 // Structure 3 : Camion de collecte
@@ -68,15 +66,15 @@ typedef struct {
     float val_occup_cam;
     int id_zone;
     bool etat_dispo;
+    int nb_rotations; // Nombre de dechargements confirmes
 } Camion;
 typedef struct noeudsCam {
     Camion ElementCam;
     struct noeudsCam *suivantCa;
-    struct noeudsCam *precedentCa;
 } noeudsCam;
 typedef struct
 { noeudsCam*debut;
-  noeudsCam*fin;
+
 
 } listecam;
 
@@ -90,16 +88,16 @@ typedef struct {
     int id_cam;
     ch_d date_hr_collecte;
     float volume_collecte;
+    int id_zone; // Zone du conteneur au moment de la collecte
 } Historique;
 typedef struct noeudsHist {
     Historique ElementHis;
     struct noeudsHist *suivantH;
-    struct noeudsHist *precedentH;
 }noeudsHist;
 
 typedef struct {
     noeudsHist*debut;
-    noeudsHist*fin;
+
 }listeh;
 
 // ==========================================
@@ -110,10 +108,15 @@ typedef struct {
 void afficherMenuPrincipal(void);
 void gererMenuPrincipal(void);
 void InitialiserListes(listeZone *LZ, listeCont *LC, listecam *LCa, listeh *LH);
-void menuStatistiquesAlertes(void);
+void menuStatistiquesAlertes(listeZone LZ, listeCont LC, listecam LCa, listeh LH, int nb_c);
+
+// Fichiers texte
+int chargerDonnees(listeZone *LZ, listeCont *LC, listecam *LCa, listeh *LH,
+                   int *nb_zones, int *nb_cont, int *id_coll);
+int sauvegarderDonnees(listeZone LZ, listeCont LC, listecam LCa, listeh LH);
 
 // Choix 1 : Gestion des zones et conteneurs
-void menuGestionZonesConteneurs(listeZone *LZ, int *nb_zones, listeCont *LC, int *nb_cont);
+void menuGestionZonesConteneurs(listeZone *LZ, int *nb_zones, listeCont *LC, int *nb_cont, listecam *LCa);
 void ajouterZoneTab(listeZone *LZ, Zone nouvelle_zone, int *n);
 void ajouterZone(listeZone *LZ, int *n);
 void afficherZones(listeZone LZ, int nbrZ);
@@ -147,11 +150,30 @@ void fonction_entree_id_conteneur(listeCont*listcon, int *id_c, Conteneur **ind_
 void les_camion_disponible(listecam*listcam, float val_oc_con, int *dispo);
 void fonction_entree_id_camion(listecam*listcam, int *id_cm, float val_oc_con, Camion **ind_cam);
 void confirmation_operation_vidage(int id_c, int id_cm,Conteneur  ind_c, char ch[]);
-int enregitrement_historrique_collecte(listeh*listhis, int id_c, int id_cm, int *id_coll, float val_oc_con);
+int enregitrement_historrique_collecte(listeh*listhis, int id_c, int id_cm, int *id_coll, float val_oc_con, int id_zone);
 void operationdecharge(listecam*listcam);
 void les_camion_peut_etre_vider(listecam*listcam, int *k);
 void fonction_entree_id_camion_pour_decharge(listecam*listcam, int *id_cm, Camion **ind_cam);
 void confirmation_operation_decharge( int id_cm, char ch[], Camion ind_cam);
 void affichage_historique(listeh*listhis);
+
+// Choix 4 : Statistiques et alertes
+float tauxRemplissageConteneur(Conteneur c);
+void afficherAlertesPrioritaires(listeCont LC);
+void statistiquesParZone(listeZone LZ, listeCont LC, listeh LH);
+void statistiquesParCamion(listecam LCa, listeh LH);
+void trierConteneurs(listeCont LC);
+void trierOperations(listeh LH);
+void menuTri(listeCont LC, int nb_c, listeh LH);
+void rechercherConteneurs(listeCont LC, int critere);
+void rechercherCamions(listecam LCa, int critere);
+void menuRecherche(listeCont LC, listecam LCa);
+
+void supprimerConteneur(listeCont *LC,int *nb_c);
+int  afficherelemntsZones(listeCont LC,listecam LCa,int id);
+void supprimerconteneurparzone(listeCont *LC,int id,int *nb_c);
+void supprimerZone(listeZone*LZ,int * nb_z,listeCont *LC ,listecam *LCa,int *nb_c);
+void supprimercamion(listecam *LCa);
+void supprimerCamionsParZone(listecam *LCa, int id);
 
 #endif // THE_HEAD_OF_THE_PROJECT_H
